@@ -15,6 +15,7 @@ import (
 
 	"github.com/dlclark/regexp2"
 	"github.com/jim-collier/link-doctor/filter"
+	"github.com/jim-collier/link-doctor/internal/kit/talk"
 )
 
 // renormMode re-normalizes a target after any --from/--to rewrite. It can be
@@ -241,14 +242,8 @@ var confirmReader io.Reader = os.Stdin
 
 // askProceed prompts on stderr and reads one line; only "y"/"yes" proceeds.
 func askProceed(n int) bool {
-	fmt.Fprintf(os.Stderr, "\nApply %d %s? (y|N): ", n, plural(n, "change", "changes"))
-	line, _ := bufio.NewReader(confirmReader).ReadString('\n')
-	switch strings.TrimSpace(strings.ToLower(line)) {
-	case "y", "yes":
-		return true
-	default:
-		return false
-	}
+	prompt := fmt.Sprintf("\nApply %d %s? (y|N): ", n, talk.Plural(n, "change", "changes"))
+	return talk.Confirm(bufio.NewScanner(confirmReader), os.Stderr, prompt) // the y/N read is shared now
 }
 
 // emitRecord writes one machine-readable record: the link path, NUL-terminated
@@ -262,20 +257,13 @@ func printSummary(opts *options, rp *repointer, matched, changed int) {
 		return
 	}
 	if !rp.editMode {
-		fmt.Printf("\n%d matching %s.\n", matched, plural(matched, "link", "links"))
+		fmt.Printf("\n%d matching %s.\n", matched, talk.Plural(matched, "link", "links"))
 		return
 	}
 	if opts.dryRun {
 		fmt.Printf("\nDry run: %d of %d matched %s would change (nothing written).\n",
-			changed, matched, plural(matched, "link", "links"))
+			changed, matched, talk.Plural(matched, "link", "links"))
 		return
 	}
-	fmt.Printf("\nRepointed %d of %d matched %s.\n", changed, matched, plural(matched, "link", "links"))
-}
-
-func plural(n int, one, many string) string {
-	if n == 1 {
-		return one
-	}
-	return many
+	fmt.Printf("\nRepointed %d of %d matched %s.\n", changed, matched, talk.Plural(matched, "link", "links"))
 }
